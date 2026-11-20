@@ -5,7 +5,15 @@ export type UpdateState =
   | {status:'downloading'; version:string; percent:number}
   | {status:'ready'; version:string};
 
+export type SouzIDDevice = {id:string; label:string; linkedAt:string; current:boolean};
+export type SouzIDState =
+  | {status:'unavailable'|'signedOut'}
+  | {status:'linked'|'unlinked'; email:string; devices:SouzIDDevice[]};
+export type SouzIDCommand = 'status'|'signIn'|'signUp'|'confirm'|'resend'|'requestRecovery'|'resetPassword'|'signOut'|'linkDevice'|'unlinkDevice';
+export type SouzIDPayload = {email?:string; password?:string; code?:string; deviceId?:string};
+
 export interface SouzHubAPI{
+  souzID(command:SouzIDCommand,payload?:SouzIDPayload):Promise<SouzIDState>;
   updateState():Promise<UpdateState>;
   environment():Promise<PlatformInfo>;
   products():Promise<LocalProduct[]>;

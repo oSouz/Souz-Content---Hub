@@ -1,26 +1,27 @@
-# Souz Content Hub · Entrega 01 (v0.1.1)
+# Souz Content Hub · Entrega 02 (v0.2.0)
 
 Fundação do launcher desktop da Souz Content, com biblioteca para **BG Studio, Screen Capture, Grid Roll, Hunter, Lyra e LyricX**.
 
 ## O que funciona agora
 
-- Interface desktop Electron + React + TypeScript: Início, Biblioteca, Loja, Licenças, Atualizações, Configurações.
+- Interface desktop Electron + React + TypeScript: Início, Biblioteca, Loja, Licenças, Atualizações, Configurações e Souz ID.
 - Catálogo inicial de 6 produtos, com filtro e pesquisa.
 - Escolha e persistência de pasta **Effects Souz Content**.
 - Instalação assistida de DLL local por produto FFGL, com verificação básica de cabeçalho PE, hash SHA-256 de cópia e backup da versão anterior.
 - Exibição de quais plugins estão instalados (por presença de arquivo).
-- Testes automatizados do mecanismo de instalação.
+- Atualizações do Hub via GitHub Releases.
+- Souz ID com e-mail confirmado, login, recuperação de senha e dois computadores vinculados por conta quando o serviço de contas estiver configurado.
 
 ## O que ainda NÃO funciona
 
-**Não há login real, ativação de licenças, pagamento, download de DLL de servidor, instalação de Lyra/LyricX ou integração automática com preferências do Resolume.** As telas desses recursos estão claramente identificadas como futuras entregas. A validação do PE não garante autenticidade nem segurança; apenas DLLs compiladas por fonte confiável devem ser instaladas. O app não verifica se as DLLs são FFGL válidas nem se o Resolume está aberto.
+**Não há ativação de licenças, pagamento, download de DLL de servidor, instalação de Lyra/LyricX ou integração automática com preferências do Resolume.** As telas desses recursos estão claramente identificadas como futuras entregas. A validação do PE não garante autenticidade nem segurança; apenas DLLs compiladas por fonte confiável devem ser instaladas. O app não verifica se as DLLs são FFGL válidas nem se o Resolume está aberto.
 
 ## Rodando no Windows
 
 Pré-requisitos: Node.js LTS, npm, Windows 10/11.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -75,3 +76,21 @@ Instale a versão 0.1.1 ou superior uma vez. O Hub para Windows consulta o canal
 Para distribuir uma alteração, incremente a versão com `npm version patch --no-git-tag-version`, rode `npm ci`, `npm test` e `npm run dist:win`. Na release do GitHub com a tag correspondente (por exemplo, `v0.1.2`), publique juntos o instalador NSIS, o arquivo `latest.yml` e o `.exe.blockmap` gerados em `release/`. Use o nome do instalador indicado em `latest.yml` e o mesmo nome com sufixo `.blockmap` para o mapa de blocos. Preserve o conteúdo dos três arquivos. A release estável e seus arquivos precisam estar acessíveis sem login. Se o código ficar privado, configure um canal de distribuição público separado antes de distribuir o instalador. Credenciais de publicação ficam no ambiente de publicação.
 
 Use assinatura Authenticode com o mesmo publicador nas versões de distribuição. O arquivo `latest.yml` inclui o SHA-512 do instalador associado. O fluxo atualiza o Hub e seu código empacotado. DLLs de produtos, Lyra e LyricX seguem seus próprios fluxos de instalação.
+
+## Configurar o Souz ID
+
+1. Em um projeto Supabase, aplique a migração em `supabase/migrations/`. Ela isola os dispositivos por conta e aplica o limite de dois vínculos no banco de dados.
+2. Em Authentication, habilite o provedor Email e a confirmação de e-mail. Configure o SMTP de envio e use os modelos de `supabase/templates/` para confirmação de cadastro e recuperação. Ambos exibem o código de seis dígitos. Configure o mínimo de oito caracteres para senhas.
+3. Para desenvolvimento, configure `SOUZ_ID_URL` e `SOUZ_ID_PUBLISHABLE_KEY` no terminal que executa `npm run dev`. Para empacotar a versão desktop, crie `electron/souz-id-config.json` com este formato:
+
+   ```json
+   {
+     "url": "https://<projeto>.supabase.co",
+     "key": "<chave publicável do projeto>"
+   }
+   ```
+
+   A versão desktop só usa esse arquivo embutido. A chave publicável pode estar no aplicativo. Mantenha as chaves de administração e as credenciais do SMTP no servidor.
+4. Teste cadastro e recuperação com uma caixa de e-mail real e verifique a troca de computadores antes de publicar a release.
+
+O Hub grava o identificador aleatório da instalação e guarda os tokens no armazenamento criptografado do sistema. A conta recebe o nome do computador e a data do vínculo. Sair encerra a sessão local e preserva o vínculo. Remover um computador libera a vaga. Se os dois computadores estiverem indisponíveis, entre na conta por outro computador para gerenciar a lista e vincular o novo.

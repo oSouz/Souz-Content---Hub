@@ -2,8 +2,8 @@
 
 | Entrega | Escopo | Estado |
 |---|---|---|
-| 01 | Electron, UI, catálogo, pasta FFGL, instalação assistida de DLL local | Implementado em código; empacotamento Windows não validado |
-| 02 | Souz ID: login, recuperação, sessões, contas | Pendente |
+| 01 | Electron, UI, catálogo, pasta FFGL, instalação assistida de DLL local | Publicado e validado no Windows |
+| 02 | Souz ID com cadastro, login, recuperação e computadores | Implementado para validação com o serviço de contas |
 | 03 | Souz License Server e SDK para Lyra, LyricX e FFGL | Pendente |
 | 04 | Publicador de artefatos e instalador assistido de apps | Pendente |
 | 05 | Atualizações autenticadas por assinatura e rollback | Pendente |

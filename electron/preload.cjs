@@ -1,6 +1,7 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('souzHub',{
+  souzID:(command,payload)=>ipcRenderer.invoke('souz-id:invoke',command,payload),
   environment:()=>ipcRenderer.invoke('hub:environment'),
   updateState:()=>ipcRenderer.invoke('hub:updateState'),
   products:()=>ipcRenderer.invoke('hub:products'),
