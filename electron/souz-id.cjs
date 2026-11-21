@@ -97,7 +97,7 @@ function passwordValue(password, minimum = 1) {
 }
 
 function verificationCode(input) {
-  if (typeof input !== 'string' || !/^\d{6}$/.test(input.trim())) throw new Error('Informe o código de 6 dígitos do e-mail.');
+  if (typeof input !== 'string' || !/^\d{6,10}$/.test(input.trim())) throw new Error('Informe o código numérico recebido no e-mail.');
   return input.trim();
 }
 

@@ -48,7 +48,7 @@ test('uses verified accounts, keeps recovery separate and restores a protected d
                 case '/auth/v1/signup': return json(user);
                 case '/auth/v1/recover': return json({});
                 case '/auth/v1/verify':
-                  assert.equal(body.token, '012345');
+                  assert.match(body.token, /^(012345|01234567)$/);
                   if (body.type === 'email') confirmed = true;
                   return json(fixtureSession);
                 case '/auth/v1/token':
@@ -85,7 +85,7 @@ test('uses verified accounts, keeps recovery separate and restores a protected d
   assert.deepEqual(await service.invoke('signUp', {email, password}), {status: 'signedOut'});
   assert.equal(devices.size, 0);
   await assert.rejects(service.invoke('signIn', {email, password}), /incorretos/);
-  const connected = await service.invoke('confirm', {email, code: '012345'});
+  const connected = await service.invoke('confirm', {email, code: '01234567'});
   assert.equal(connected.status, 'linked');
   assert.equal(connected.devices[0].current, true);
   assert.equal(connected.email, email);

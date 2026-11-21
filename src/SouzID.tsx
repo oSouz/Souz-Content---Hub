@@ -101,12 +101,12 @@ export function SouzID() {
     </div>}
     {account?.status === 'signedOut' && <div className="settings-card auth-card">
       <div className="settings-title"><LockKeyhole size={24}/><h2>{labels[mode].title}</h2></div>
-      {needsCode && <p>Confira sua caixa de entrada e digite o código de 6 dígitos.</p>}
+      {needsCode && <p>Confira sua caixa de entrada e digite o código recebido.</p>}
       <form key={mode} className="auth-form" onSubmit={submit}>
         <label>E-mail<input type="email" autoComplete="email" value={email} maxLength={254}
           onChange={event => setEmail(event.target.value)} required disabled={busy}/></label>
         {needsCode && <label>{mode === 'resetPassword' ? 'Código de recuperação' : 'Código de confirmação'}<input name="code" inputMode="numeric"
-          autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy}/></label>}
+          autoComplete="one-time-code" pattern="[0-9]{6,10}" minLength={6} maxLength={10} required disabled={busy}/></label>}
         {needsPassword && <label>{mode === 'resetPassword' ? 'Nova senha' : 'Senha'}
           <input type="password" name="password" autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
             minLength={mode === 'signIn' ? undefined : 8} maxLength={72} required disabled={busy}/></label>}

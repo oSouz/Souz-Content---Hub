@@ -80,7 +80,7 @@ Use assinatura Authenticode com o mesmo publicador nas versões de distribuiçã
 ## Configurar o Souz ID
 
 1. Em um projeto Supabase, aplique a migração em `supabase/migrations/`. Ela isola os dispositivos por conta e aplica o limite de dois vínculos no banco de dados.
-2. Em Authentication, habilite o provedor Email e a confirmação de e-mail. Configure o SMTP de envio e use os modelos de `supabase/templates/` para confirmação de cadastro e recuperação. Ambos exibem o código de seis dígitos. Configure o mínimo de oito caracteres para senhas.
+2. Em Authentication, habilite o provedor Email e a confirmação de e-mail. Configure o SMTP de envio e use os modelos de `supabase/templates/` para confirmação de cadastro e recuperação. Ambos exibem o código numérico configurado no provedor (de seis a dez dígitos). Configure o mínimo de oito caracteres para senhas.
 3. Para desenvolvimento, configure `SOUZ_ID_URL` e `SOUZ_ID_PUBLISHABLE_KEY` no terminal que executa `npm run dev`. Para empacotar a versão desktop, crie `electron/souz-id-config.json` com este formato:
 
    ```json
