@@ -6,6 +6,12 @@ const os = require('node:os');
 const path = require('node:path');
 
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const PRODUCT_ID = /^[a-z][a-z0-9-]{0,39}$/;
+const licenseErrors = {
+  unavailable: 'Essa licença não está disponível para ativação.',
+  unlinked: 'Vincule este computador à sua conta Souz ID primeiro.',
+  limit: 'O limite de computadores desta licença foi atingido.'
+};
 const STORAGE_KEY = 'souz-id-session';
 
 function readFile(file) {
@@ -143,7 +149,40 @@ function createSouzID({createClient, transport, config, root, safeStorage}) {
     return account();
   }
 
+  async function licenses() {
+    const state = await account();
+    if (state.status === 'signedOut') return state;
+    const rows = checked(await client.rpc('souz_list_licenses'));
+    return {
+      ...state,
+      licenses: rows.map(row => ({
+        productId: row.product_id, maxDevices: row.max_devices, expiresAt: row.expires_at,
+        status: row.status, deviceIds: row.device_ids
+      }))
+    };
+  }
+
+  function productId(value) {
+    if (typeof value !== 'string' || !PRODUCT_ID.test(value)) throw new Error('Produto inválido.');
+    return value;
+  }
+
   const commands = {
+    licenses,
+    async activateLicense({productId: product}) {
+      const result = checked(await client.rpc('souz_activate_license', {
+        p_product_id: productId(product), p_device_id: id
+      }));
+      if (result !== 'active') throw new Error(licenseErrors[result] || 'Não foi possível ativar a licença.');
+      return licenses();
+    },
+    async deactivateLicense({productId: product, deviceId}) {
+      if (typeof deviceId !== 'string' || !UUID.test(deviceId)) throw new Error('Computador inválido.');
+      checked(await client.rpc('souz_deactivate_license', {
+        p_product_id: productId(product), p_device_id: deviceId
+      }));
+      return licenses();
+    },
     status: account,
     async signUp({email, password}) {
       checked(await temporaryClient().auth.signUp({

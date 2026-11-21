@@ -24,6 +24,7 @@ test('uses verified accounts, keeps recovery separate and restores a protected d
     user
   };
   const devices = new Map();
+  const activations = new Set();
   const seen = [];
   let password = 'primeira senha';
   let confirmed = false;
@@ -68,6 +69,18 @@ test('uses verified accounts, keeps recovery separate and restores a protected d
                     device_id: body.p_device_id, label: body.p_label, linked_at: '2026-01-10T12:00:00Z'
                   });
                   return json(true);
+                case '/rest/v1/rpc/souz_list_licenses':
+                  return json([{product_id: 'lyra', max_devices: 1, expires_at: null,
+                    status: 'valid', device_ids: [...activations]}]);
+                case '/rest/v1/rpc/souz_activate_license':
+                  assert.equal(body.p_product_id, 'lyra');
+                  if (!devices.has(body.p_device_id)) return json('unlinked');
+                  activations.add(body.p_device_id);
+                  return json('active');
+                case '/rest/v1/rpc/souz_deactivate_license':
+                  assert.equal(body.p_product_id, 'lyra');
+                  activations.delete(body.p_device_id);
+                  return new Response(null, {status: 204});
                 case '/rest/v1/rpc/souz_unlink_device':
                   devices.delete(body.p_device_id);
                   return new Response(null, {status: 204});
@@ -89,6 +102,17 @@ test('uses verified accounts, keeps recovery separate and restores a protected d
   assert.equal(connected.status, 'linked');
   assert.equal(connected.devices[0].current, true);
   assert.equal(connected.email, email);
+  const deviceId = connected.devices[0].id;
+  const loaded = await service.invoke('licenses');
+  assert.deepEqual(loaded.licenses, [
+    {productId:'lyra', maxDevices:1, expiresAt:null, status:'valid', deviceIds:[]}
+  ]);
+  await assert.rejects(service.invoke('activateLicense', {productId:'invalid product'}), /Produto inválido/);
+  const activated = await service.invoke('activateLicense', {productId:'lyra'});
+  assert.deepEqual(activated.licenses[0].deviceIds, [deviceId]);
+  const deactivated = await service.invoke('deactivateLicense', {productId:'lyra', deviceId});
+  assert.deepEqual(deactivated.licenses[0].deviceIds, []);
+
   assert.equal(fs.readFileSync(path.join(root, 'session.bin'), 'utf8').includes('test-refresh-token'), false);
 
   service = createFixture();

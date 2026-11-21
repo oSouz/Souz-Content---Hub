@@ -12,7 +12,19 @@ export type SouzIDState =
 export type SouzIDCommand = 'status'|'signIn'|'signUp'|'confirm'|'resend'|'requestRecovery'|'resetPassword'|'signOut'|'linkDevice'|'unlinkDevice';
 export type SouzIDPayload = {email?:string; password?:string; code?:string; deviceId?:string};
 
+export type ProductLicense = {
+  productId:string;
+  maxDevices:number;
+  expiresAt:string|null;
+  status:'valid'|'expired'|'revoked';
+  deviceIds:string[];
+};
+export type LicenseState =
+  | {status:'unavailable'|'signedOut'}
+  | {status:'linked'|'unlinked'; devices:SouzIDDevice[]; licenses:ProductLicense[]};
+export type LicenseAction = 'licenses'|'activateLicense'|'deactivateLicense';
 export interface SouzHubAPI{
+  licenses(action:LicenseAction,payload?:{productId:string;deviceId?:string}):Promise<LicenseState>;
   souzID(command:SouzIDCommand,payload?:SouzIDPayload):Promise<SouzIDState>;
   updateState():Promise<UpdateState>;
   environment():Promise<PlatformInfo>;

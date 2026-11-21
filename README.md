@@ -1,4 +1,4 @@
-# Souz Content Hub · Entrega 02 (v0.2.0)
+# Souz Content Hub · Entrega 03 (v0.3.0)
 
 Fundação do launcher desktop da Souz Content, com biblioteca para **BG Studio, Screen Capture, Grid Roll, Hunter, Lyra e LyricX**.
 
@@ -14,7 +14,7 @@ Fundação do launcher desktop da Souz Content, com biblioteca para **BG Studio,
 
 ## O que ainda NÃO funciona
 
-**Não há ativação de licenças, pagamento, download de DLL de servidor, instalação de Lyra/LyricX ou integração automática com preferências do Resolume.** As telas desses recursos estão claramente identificadas como futuras entregas. A validação do PE não garante autenticidade nem segurança; apenas DLLs compiladas por fonte confiável devem ser instaladas. O app não verifica se as DLLs são FFGL válidas nem se o Resolume está aberto.
+**Ainda faltam validação de licenças dentro dos produtos, pagamentos, download de DLL de servidor, instalação de Lyra/LyricX ou integração automática com preferências do Resolume.** As telas desses recursos estão claramente identificadas como futuras entregas. A validação do PE não garante autenticidade nem segurança; apenas DLLs compiladas por fonte confiável devem ser instaladas. O app não verifica se as DLLs são FFGL válidas nem se o Resolume está aberto.
 
 ## Rodando no Windows
 
@@ -94,3 +94,16 @@ Use assinatura Authenticode com o mesmo publicador nas versões de distribuiçã
 4. Teste cadastro e recuperação com uma caixa de e-mail real e verifique a troca de computadores antes de publicar a release.
 
 O Hub grava o identificador aleatório da instalação e guarda os tokens no armazenamento criptografado do sistema. A conta recebe o nome do computador e a data do vínculo. Sair encerra a sessão local e preserva o vínculo. Remover um computador libera a vaga. Se os dois computadores estiverem indisponíveis, entre na conta por outro computador para gerenciar a lista e vincular o novo.
+
+## Licenças por produto
+
+Aplique as migrações em ordem no Supabase do ambiente de teste. A Entrega 03 permite que uma conta autenticada consulte suas licenças e ative cada produto em um computador vinculado. A desativação libera a vaga do produto. A remoção de um computador no Souz ID libera todas as ativações daquele computador. O servidor controla validade, revogação, limite por licença e permissões por conta.
+
+Para conceder uma licença no piloto, localize o UUID da conta em Authentication → Users. Uma pessoa com acesso administrativo ao banco pode executar a instrução abaixo no SQL Editor, substituindo o UUID e escolhendo o produto e o número de vagas. A instrução retorna erro se a licença já existir, preservando a concessão anterior.
+
+```sql
+insert into public.souz_licenses (user_id, product_id, max_devices)
+values ('UUID_DA_CONTA', 'lyra', 1);
+```
+
+Produtos disponíveis: `bg-studio`, `screen-capture`, `grid-roll`, `hunter`, `lyra` e `lyricx`. Defina `expires_at` para licenças com prazo e `revoked_at` para revogá-las. O Hub usa a função `souz_list_licenses` para consultar a licença e as instalações ativadas. A integração com os executáveis e DLLs usará os próprios mecanismos de autenticação dos produtos. Ativar no Hub ainda não altera o funcionamento desses produtos nem gera uma autorização offline.
