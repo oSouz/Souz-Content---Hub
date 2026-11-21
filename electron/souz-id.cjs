@@ -4,6 +4,7 @@ const {randomUUID} = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const {machineBinding, readReceipt, verifyReceipt, saveReceipt, removeReceipt, removeLocalReceipts} = require('./license-receipt.cjs');
 
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const PRODUCT_ID = /^[a-z][a-z0-9-]{0,39}$/;
@@ -149,15 +150,38 @@ function createSouzID({createClient, transport, config, root, safeStorage}) {
     return account();
   }
 
+  const receiptsEnabled = process.platform === 'win32' && typeof config.licensePublicKey === 'string';
+
+  function receiptExpiration(product) {
+    if (!receiptsEnabled) return null;
+    try {
+      const binding = getMachine();
+      const claims = verifyReceipt(readReceipt(product), {
+        publicKey: config.licensePublicKey, product, machine: binding
+      });
+      return new Date(claims.exp * 1000).toISOString();
+    } catch {
+      return null;
+    }
+  }
+
+  let binding;
+  function getMachine() {
+    binding ??= machineBinding();
+    return binding;
+  }
+
   async function licenses() {
     const state = await account();
     if (state.status === 'signedOut') return state;
     const rows = checked(await client.rpc('souz_list_licenses'));
     return {
       ...state,
+      receiptsEnabled,
       licenses: rows.map(row => ({
         productId: row.product_id, maxDevices: row.max_devices, expiresAt: row.expires_at,
-        status: row.status, deviceIds: row.device_ids
+        status: row.status, deviceIds: row.device_ids,
+        ...(receiptsEnabled && {receiptExpiresAt: receiptExpiration(row.product_id)})
       }))
     };
   }
@@ -169,6 +193,29 @@ function createSouzID({createClient, transport, config, root, safeStorage}) {
 
   const commands = {
     licenses,
+    async issueReceipt({productId: input}) {
+      if (!receiptsEnabled) throw new Error('A emissão de licenças locais ainda não está configurada.');
+      const product = productId(input);
+      const {session} = checked(await client.auth.getSession());
+      if (!session) throw new Error('Entre na sua conta Souz ID.');
+      const machine = getMachine();
+      const response = await fetch(config.url + '/functions/v1/souz-license-receipt', {
+        method:'POST',
+        headers:{apikey:config.key, authorization:'Bearer ' + session.access_token, 'content-type':'application/json'},
+        signal:AbortSignal.timeout(15000),
+        body:JSON.stringify({product, device:id, machine})
+      });
+      if (response.status === 403) {
+        removeReceipt(product);
+        throw new Error('Ative a licença neste computador antes de preparar o acesso offline.');
+      }
+      if (!response.ok) throw new Error('O emissor de licenças está indisponível.');
+      const {receipt} = await response.json();
+      const claims = verifyReceipt(receipt, {publicKey:config.licensePublicKey, product, machine});
+      if (claims.device !== id || claims.account !== session.user.id) throw new Error('A licença foi emitida para outra ativação.');
+      saveReceipt(product, receipt);
+      return licenses();
+    },
     async activateLicense({productId: product}) {
       const result = checked(await client.rpc('souz_activate_license', {
         p_product_id: productId(product), p_device_id: id
@@ -181,6 +228,7 @@ function createSouzID({createClient, transport, config, root, safeStorage}) {
       checked(await client.rpc('souz_deactivate_license', {
         p_product_id: productId(product), p_device_id: deviceId
       }));
+      if (receiptsEnabled && deviceId === id) removeReceipt(product);
       return licenses();
     },
     status: account,
@@ -221,6 +269,7 @@ function createSouzID({createClient, transport, config, root, safeStorage}) {
         await client.auth.signOut({scope: 'local'});
       } finally {
         storage.removeItem(STORAGE_KEY);
+        if (receiptsEnabled) removeLocalReceipts();
       }
       return {status: 'signedOut'};
     },
@@ -228,6 +277,7 @@ function createSouzID({createClient, transport, config, root, safeStorage}) {
     async unlinkDevice({deviceId}) {
       if (typeof deviceId !== 'string' || !UUID.test(deviceId)) throw new Error('Computador inválido.');
       checked(await client.rpc('souz_unlink_device', {p_device_id: deviceId}));
+      if (receiptsEnabled && deviceId === id) removeLocalReceipts();
       return account();
     }
   };

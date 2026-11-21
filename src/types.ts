@@ -18,11 +18,12 @@ export type ProductLicense = {
   expiresAt:string|null;
   status:'valid'|'expired'|'revoked';
   deviceIds:string[];
+  receiptExpiresAt?:string|null;
 };
 export type LicenseState =
   | {status:'unavailable'|'signedOut'}
-  | {status:'linked'|'unlinked'; devices:SouzIDDevice[]; licenses:ProductLicense[]};
-export type LicenseAction = 'licenses'|'activateLicense'|'deactivateLicense';
+  | {status:'linked'|'unlinked'; devices:SouzIDDevice[]; licenses:ProductLicense[]; receiptsEnabled:boolean};
+export type LicenseAction = 'licenses'|'activateLicense'|'deactivateLicense'|'issueReceipt';
 export interface SouzHubAPI{
   licenses(action:LicenseAction,payload?:{productId:string;deviceId?:string}):Promise<LicenseState>;
   souzID(command:SouzIDCommand,payload?:SouzIDPayload):Promise<SouzIDState>;

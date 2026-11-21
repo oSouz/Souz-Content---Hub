@@ -106,4 +106,19 @@ insert into public.souz_licenses (user_id, product_id, max_devices)
 values ('UUID_DA_CONTA', 'lyra', 1);
 ```
 
-Produtos disponíveis: `bg-studio`, `screen-capture`, `grid-roll`, `hunter`, `lyra` e `lyricx`. Defina `expires_at` para licenças com prazo e `revoked_at` para revogá-las. O Hub usa a função `souz_list_licenses` para consultar a licença e as instalações ativadas. A integração com os executáveis e DLLs usará os próprios mecanismos de autenticação dos produtos. Ativar no Hub ainda não altera o funcionamento desses produtos nem gera uma autorização offline.
+Produtos disponíveis: `bg-studio`, `screen-capture`, `grid-roll`, `hunter`, `lyra` e `lyricx`. Defina `expires_at` para licenças com prazo e `revoked_at` para revogá-las. O Hub usa a função `souz_list_licenses` para consultar a licença e as instalações ativadas. A integração com os executáveis e DLLs usará os próprios mecanismos de autenticação dos produtos. A autorização para o executável do Lyra está disponível no piloto descrito abaixo.
+
+## Licença usada pelos executáveis (piloto Windows)
+
+O Hub pede ao Supabase uma autorização assinada para um produto já ativado. A autorização é específica para o produto e a instalação do Windows, com validade máxima de 24 horas e limitada pela data de expiração da licença. O servidor recusa nova emissão após revogação ou desativação. Uma autorização offline emitida antes de uma revogação remota pode ser usada até expirar. O Lyra verifica o arquivo ao iniciar e preserva apresentações em andamento.
+
+- Aplique a migração `20261121000001_souz_license_receipts.sql` no ambiente do piloto.
+- Configure no serviço `SOUZ_LICENSE_PRIVATE_KEY_B64` com a chave RSA privada PKCS#8 de pelo menos 2048 bits, em Base64. Publique a função Supabase `souz-license-receipt` com a verificação de JWT ativa. A chave privada fica no ambiente do serviço.
+- Inclua a chave pública SPKI em PEM no campo `licensePublicKey` de `electron/souz-id-config.json` do Hub e no arquivo `license-public.pem` do Lyra. As duas cópias devem corresponder à chave privada do serviço.
+- No Hub, ative a licença do Lyra em **Licenças**, clique em **Preparar acesso offline** e abra o pacote de teste do Lyra. A autorização fica em `%LOCALAPPDATA%\Souz Content\Licenses\lyra.souz-license`.
+
+### Contrato do arquivo SOUZ1
+
+O arquivo contém `SOUZ1.<JSON codificado em base64url>.<assinatura codificada em base64url>`. A assinatura é RSA-SHA256 PKCS#1 v1.5 sobre o texto ASCII anterior ao segundo ponto. O JSON contém `account`, `product`, `device`, `machine`, `iat` e `exp`. Os horários são segundos Unix. O campo `machine` é SHA-256 em hexadecimal de `souz-machine-v1:` seguido do `MachineGuid` do Windows em minúsculas. O verificador fixa o identificador do produto e carrega a chave pública do pacote. O identificador bruto do Windows fica no computador.
+
+O LyricX pode usar o mesmo verificador no processo principal. Plugins FFGL precisam de um verificador nativo e devem conferir o arquivo fora da rotina de renderização. A assinatura da autorização é independente da assinatura Authenticode do instalador.

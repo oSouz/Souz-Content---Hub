@@ -88,6 +88,13 @@ export function Licenses({openAccount}:{openAccount:()=>void}) {
               Ativar neste computador
             </button>}
           </div>
+          {state.receiptsEnabled && activeHere && license.status === 'valid' && <div className="actions auth-actions">
+            <button className="ghost outline" disabled={busy}
+              onClick={()=>void run('issueReceipt',{productId:license.productId})}>
+              {license.receiptExpiresAt ? 'Renovar acesso offline' : 'Preparar acesso offline'}
+            </button>
+            {license.receiptExpiresAt && <span className="status installed">Acesso offline até {expirationDate.format(new Date(license.receiptExpiresAt))}</span>}
+          </div>}
           {license.expiresAt && <p className="auth-message">Validade até {expirationDate.format(new Date(license.expiresAt))}.</p>}
           {full && !activeHere && license.status === 'valid' && <p className="auth-message">Desative um computador para liberar uma vaga.</p>}
           {license.deviceIds.length > 0 && <ul className="auth-devices">

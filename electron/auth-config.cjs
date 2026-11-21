@@ -22,7 +22,7 @@ function readAuthConfig(development) {
   if (!/^sb_publishable_[\w-]+$/.test(key) && !anonKey) {
     throw new Error('O Souz ID exige uma chave publicável.');
   }
-  return {url: url.origin, key};
+  return {url: url.origin, key, licensePublicKey: embedded.licensePublicKey};
 }
 
 module.exports = {readAuthConfig};
