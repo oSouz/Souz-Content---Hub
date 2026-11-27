@@ -1,10 +1,12 @@
 'use strict';
 
 const fs = require('node:fs/promises');
-const {createReadStream} = require('node:fs');
-const {createHash} = require('node:crypto');
+const {createReadStream,readFileSync} = require('node:fs');
+const {createHash,createPublicKey,verify} = require('node:crypto');
 const path = require('node:path');
 const {PLUGIN_NAMES} = require('./install-core.cjs');
+
+const releasePublicKey = createPublicKey(readFileSync(path.join(__dirname,'release-public.pem')));
 
 const APPS = new Map([['lyra','Lyra'], ['lyricx','Souz LyricX']]);
 
@@ -50,10 +52,24 @@ async function inspectArtifact(file, kind) {
   }
 }
 
+function manifestInput(payload) {
+  return Buffer.from('SOUZ-RELEASE-V1.' + payload, 'ascii');
+}
+
+function readSignedRelease(envelope) {
+  const {payload, signature} = envelope ?? {};
+  if (typeof payload !== 'string' || !/^[A-Za-z0-9_-]{1,8192}$/.test(payload) ||
+      typeof signature !== 'string' || !/^[A-Za-z0-9_-]{512}$/.test(signature) ||
+      !verify('RSA-SHA256', manifestInput(payload), releasePublicKey, Buffer.from(signature, 'base64url'))) {
+    throw new Error('O manifesto precisa de uma assinatura oficial vÃ¡lida.');
+  }
+  return validateRelease(JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')));
+}
+
 async function stageInstaller(manifest, productId, stagingRoot) {
   const info = await fs.stat(manifest);
   if (!info.isFile() || info.size > 16384) throw new Error('Manifesto de distribuição inválido.');
-  const release = validateRelease(JSON.parse(await fs.readFile(manifest,'utf8')));
+  const release = readSignedRelease(JSON.parse(await fs.readFile(manifest,'utf8')));
   if (release.productId !== productId || release.kind !== 'desktop-app') {
     throw new Error('O manifesto pertence a outro produto.');
   }
@@ -73,4 +89,4 @@ async function stageInstaller(manifest, productId, stagingRoot) {
   }
 }
 
-module.exports = {APPS, validateRelease, inspectArtifact, stageInstaller};
+module.exports = {APPS, validateRelease, inspectArtifact, manifestInput, readSignedRelease, stageInstaller};

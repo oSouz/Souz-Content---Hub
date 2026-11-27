@@ -131,6 +131,6 @@ Para preparar um pacote local, rode o comando com o ID do produto, a versão e o
 npm run release:prepare -- lyra 0.6.7 "C:/pacotes/Lyra-Setup-0.6.7-x64.exe"
 ```
 
-O comando grava o manifesto `lyra-0.6.7.souz-release.json` ao lado do instalador. Distribua os dois arquivos juntos. No Hub para Windows x64, abra o produto e escolha **Instalar aplicativo**. Selecione o manifesto. O Hub confere o tamanho e o SHA-256 e pede confirmação antes de iniciar o instalador oficial.
+O comando grava o manifesto `lyra-0.6.7.souz-release.json` ao lado do instalador. Distribua os dois arquivos juntos. No Hub para Windows x64, abra o produto e escolha **Instalar aplicativo**. Selecione o manifesto. O Hub verifica a assinatura do manifesto, o tamanho e o SHA-256 e pede confirmação antes de iniciar o instalador oficial.
 
-O manifesto local confere integridade. A autenticação do distribuidor por assinatura digital está prevista na Entrega 05.
+O publicador usa PowerShell 7 e a chave de distribuição não exportável do usuário Windows que a provisionou. Os demais computadores precisam apenas da chave pública embutida no Hub. Manifestos da versão 0.4.0 devem ser gerados novamente com assinatura. A assinatura do manifesto é independente da assinatura Authenticode do instalador.

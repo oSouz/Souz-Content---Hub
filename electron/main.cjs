@@ -105,7 +105,7 @@ app.whenReady().then(()=>{
         type:'question',
         title:'Instalar aplicativo',
         message:`Abrir o instalador de ${APPS.get(productId)} ${staged.version}?`,
-        detail:'Prossiga somente se o manifesto e o instalador vieram de uma fonte oficial da Souz Content.',
+        detail:'Assinatura do manifesto e integridade do instalador verificadas.',
         buttons:['Cancelar','Abrir instalador'],
         defaultId:0,
         cancelId:0
