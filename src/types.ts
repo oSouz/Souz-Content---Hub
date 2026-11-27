@@ -32,6 +32,7 @@ export interface SouzHubAPI{
   products():Promise<LocalProduct[]>;
   selectEffectsFolder():Promise<string|null>;
   showFolder():Promise<string>;
+  installApp(productId:string):Promise<{version:string}|null>;
   installLocal(productId:string):Promise<{destination:string;sha256:string}|null>;
 }
 declare global {interface Window{souzHub?:SouzHubAPI}}

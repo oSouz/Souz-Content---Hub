@@ -122,3 +122,15 @@ O Hub pede ao Supabase uma autorização assinada para um produto já ativado. A
 O arquivo contém `SOUZ1.<JSON codificado em base64url>.<assinatura codificada em base64url>`. A assinatura é RSA-SHA256 PKCS#1 v1.5 sobre o texto ASCII anterior ao segundo ponto. O JSON contém `account`, `product`, `device`, `machine`, `iat` e `exp`. Os horários são segundos Unix. O campo `machine` é SHA-256 em hexadecimal de `souz-machine-v1:` seguido do `MachineGuid` do Windows em minúsculas. O verificador fixa o identificador do produto e carrega a chave pública do pacote. O identificador bruto do Windows fica no computador.
 
 O LyricX pode usar o mesmo verificador no processo principal. Plugins FFGL precisam de um verificador nativo e devem conferir o arquivo fora da rotina de renderização. A assinatura da autorização é independente da assinatura Authenticode do instalador.
+
+## Distribuição local de aplicativos
+
+Para preparar um pacote local, rode o comando com o ID do produto, a versão e o caminho do instalador:
+
+```powershell
+npm run release:prepare -- lyra 0.6.7 "C:/pacotes/Lyra-Setup-0.6.7-x64.exe"
+```
+
+O comando grava o manifesto `lyra-0.6.7.souz-release.json` ao lado do instalador. Distribua os dois arquivos juntos. No Hub para Windows x64, abra o produto e escolha **Instalar aplicativo**. Selecione o manifesto. O Hub confere o tamanho e o SHA-256 e pede confirmação antes de iniciar o instalador oficial.
+
+O manifesto local confere integridade. A autenticação do distribuidor por assinatura digital está prevista na Entrega 05.

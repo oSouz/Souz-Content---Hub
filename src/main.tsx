@@ -61,14 +61,26 @@ function App(){
  async function refresh(){if(!window.souzHub)return;try{const [e,p]=await Promise.all([window.souzHub.environment(),window.souzHub.products()]);setEnv(e);setLocal(p);}catch(e){setToast(String(e));}}
  useEffect(()=>{void refresh();},[]);
  function stateOf(p:Product){return local.find(x=>x.id===p.id)?.installed||false;}
- async function install(p:Product){if(!window.souzHub)return setToast('Para instalar DLLs, abra o Hub pelo Electron.');if(p.category!=='Plugin FFGL')return setToast('Instaladores de aplicativos serão integrados em outra entrega.');setBusy(p.id);try{const result=await window.souzHub.installLocal(p.id);if(result){setToast(`${p.name} instalado. Reinicie o Resolume após configurar a pasta FFGL.`);await refresh();}}catch(e){setToast(e instanceof Error?e.message:String(e));}finally{setBusy('');}}
+ async function install(p:Product){
+   if(!window.souzHub)return setToast('Abra a versão para Windows do Hub para instalar produtos.');
+   setBusy(p.id);
+   try{
+     if(p.category==='Aplicativo'){
+       const result=await window.souzHub.installApp(p.id);
+       if(result)setToast(`Instalador de ${p.name} ${result.version} concluído.`);
+       return;
+     }
+     const result=await window.souzHub.installLocal(p.id);
+     if(result){setToast(`${p.name} instalado. Reinicie o Resolume após configurar a pasta FFGL.`);await refresh();}
+   }catch(e){setToast(e instanceof Error?e.message:String(e));}finally{setBusy('');}
+ }
  async function chooseFolder(){if(!window.souzHub)return;const selected=await window.souzHub.selectEffectsFolder();if(selected){setToast('Pasta de plugins alterada. Configure-a nas preferências do Resolume.');await refresh();}}
  const filtered=catalog.filter(p=>(filter==='all'||p.category===filter)&&`${p.name} ${p.description}`.toLowerCase().includes(query.toLowerCase()));
  const cards=(items:Product[])=><div className="product-grid">{items.map(p=><article className="product" key={p.id}>
    <div className="product-art" style={{'--accent':p.accent} as React.CSSProperties}><span>{p.initials}</span><div className="art-glow"/></div>
    <div className="product-info"><span className="eyebrow">{p.category}</span><h3>{p.name}</h3><p>{p.description}</p>
-     <div className="product-bottom"><span className={'status '+(stateOf(p)?'installed':'')}>{stateOf(p)?<><Check size={13}/> Instalado</>:p.category==='Aplicativo'?'Integração futura':'Disponível para integrar'}</span>
-     <button className="small-button" onClick={()=>void install(p)} disabled={busy===p.id||p.category==='Aplicativo'}>{busy===p.id?'Instalando...':stateOf(p)?'Substituir DLL':p.category==='Aplicativo'?'Em breve':'Instalar DLL'} <ArrowRight size={13}/></button></div>
+     <div className="product-bottom"><span className={'status '+(stateOf(p)?'installed':'')}>{stateOf(p)?<><Check size={13}/> Instalado</>:p.category==='Aplicativo'?'Instalador local':'Disponível para integrar'}</span>
+     <button className="small-button" onClick={()=>void install(p)} disabled={!!busy}>{busy===p.id?'Instalando...':stateOf(p)?'Substituir DLL':p.category==='Aplicativo'?'Instalar aplicativo':'Instalar DLL'} <ArrowRight size={13}/></button></div>
    </div></article>)}</div>;
  return <div className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-symbol"><Blocks size={23}/></div><div><strong>SOUZ CONTENT</strong><small>HUB / ECOSYSTEM</small></div></div>
  <div className="side-section">PLATAFORMA</div><nav>{navigation.map(n=><button key={n.id} onClick={()=>{setTab(n.id);setQuery('');setFilter('all');}} className={'nav-item '+(tab===n.id?'active':'')}><n.icon size={18}/>{n.label}</button>)}</nav>

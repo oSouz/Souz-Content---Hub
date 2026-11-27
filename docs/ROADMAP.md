@@ -5,7 +5,7 @@
 | 01 | Electron, UI, catálogo, pasta FFGL, instalação assistida de DLL local | Publicado e validado no Windows |
 | 02 | Souz ID com cadastro, login, recuperação e computadores | Implementado para validação com o serviço de contas |
 | 03 | Souz License Server e SDK para Lyra, LyricX e FFGL | Ativação no Hub e regras do servidor implementadas. Integração nos produtos e licenças offline pendentes. |
-| 04 | Publicador de artefatos e instalador assistido de apps | Pendente |
+| 04 | Publicador de artefatos e instalador assistido de apps | Piloto local com manifesto e validação de integridade |
 | 05 | Atualizações autenticadas por assinatura e rollback | Pendente |
 | 06 | Souz Store com gateway de pagamentos e webhooks | Pendente |
 | 07 | Souz Admin: clientes, produtos, licenças, dispositivos, releases | Pendente |

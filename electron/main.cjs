@@ -1,6 +1,9 @@
 'use strict';
 const {app,BrowserWindow,ipcMain,dialog,shell,safeStorage} = require('electron');
 const fs = require('node:fs');
+const {spawn} = require('node:child_process');
+const {once} = require('node:events');
+const {APPS,stageInstaller} = require('./release-artifact.cjs');
 const {pathToFileURL} = require('node:url');
 const {readAuthConfig} = require('./auth-config.cjs');
 const {createSouzID} = require('./souz-id.cjs');
@@ -78,6 +81,46 @@ app.whenReady().then(()=>{
     if(picked.canceled||!picked.filePaths[0])return null;
     return installLocalDll({source:picked.filePaths[0],targetRoot:getSettings().effectsFolder,productId});
   });
+  let installerRunning = false;
+  ipcMain.handle('hub:installApp', async (event, productId) => {
+    const frame = event.senderFrame;
+    if (!frame || frame.parent || !isHubPage(frame.url) || !APPS.has(productId)) {
+      throw new Error('Solicitação de instalação inválida.');
+    }
+    if (process.platform !== 'win32' || process.arch !== 'x64') {
+      throw new Error('Este instalador requer Windows x64.');
+    }
+    if (installerRunning) throw new Error('Já existe uma instalação em andamento.');
+    installerRunning = true;
+    let staged;
+    try {
+      const picked = await dialog.showOpenDialog({
+        title:'Selecione o manifesto que acompanha o instalador oficial',
+        properties:['openFile'],
+        filters:[{name:'Manifesto Souz',extensions:['json']}]
+      });
+      if (picked.canceled || !picked.filePaths[0]) return null;
+      staged = await stageInstaller(picked.filePaths[0], productId, app.getPath('temp'));
+      const answer = await dialog.showMessageBox({
+        type:'question',
+        title:'Instalar aplicativo',
+        message:`Abrir o instalador de ${APPS.get(productId)} ${staged.version}?`,
+        detail:'Prossiga somente se o manifesto e o instalador vieram de uma fonte oficial da Souz Content.',
+        buttons:['Cancelar','Abrir instalador'],
+        defaultId:0,
+        cancelId:0
+      });
+      if (answer.response !== 1) return null;
+      const child = spawn(staged.installer, [], {cwd:staged.folder, stdio:'ignore'});
+      const [code] = await once(child, 'exit');
+      if (code !== 0) throw new Error('O instalador foi cancelado ou não concluiu a instalação.');
+      return {version:staged.version};
+    } finally {
+      installerRunning = false;
+      if (staged) await fs.promises.rm(staged.folder,{recursive:true,force:true}).catch(()=>{});
+    }
+  });
+
   createWindow();
   updates.start();
   app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});

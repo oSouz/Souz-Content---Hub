@@ -8,5 +8,6 @@ contextBridge.exposeInMainWorld('souzHub',{
   products:()=>ipcRenderer.invoke('hub:products'),
   selectEffectsFolder:()=>ipcRenderer.invoke('hub:selectEffectsFolder'),
   showFolder:()=>ipcRenderer.invoke('hub:showFolder'),
+  installApp:(productId)=>ipcRenderer.invoke('hub:installApp',productId),
   installLocal:(productId)=>ipcRenderer.invoke('hub:installLocal',productId),
 });
