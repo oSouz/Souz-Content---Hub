@@ -1,6 +1,6 @@
 {
   "name": "souz-content-hub",
-  "version": "0.1.1",
+  "version": "0.4.2",
   "private": true,
   "description": "Souz Content Hub - launcher e gerenciador de produtos",
   "main": "electron/main.cjs",
@@ -9,13 +9,16 @@
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
     "dist:win": "npm run build && electron-builder --win nsis --publish never",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "release:prepare": "node scripts/prepare-release.cjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.95.3",
     "electron-updater": "^6.8.11",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

@@ -5,12 +5,34 @@ export type UpdateState =
   | {status:'downloading'; version:string; percent:number}
   | {status:'ready'; version:string};
 
+export type SouzIDDevice = {id:string; label:string; linkedAt:string; current:boolean};
+export type SouzIDState =
+  | {status:'unavailable'|'signedOut'}
+  | {status:'linked'|'unlinked'; email:string; devices:SouzIDDevice[]};
+export type SouzIDCommand = 'status'|'signIn'|'signUp'|'confirm'|'resend'|'requestRecovery'|'resetPassword'|'signOut'|'linkDevice'|'unlinkDevice';
+export type SouzIDPayload = {email?:string; password?:string; code?:string; deviceId?:string};
+
+export type ProductLicense = {
+  productId:string;
+  maxDevices:number;
+  expiresAt:string|null;
+  status:'valid'|'expired'|'revoked';
+  deviceIds:string[];
+  receiptExpiresAt?:string|null;
+};
+export type LicenseState =
+  | {status:'unavailable'|'signedOut'}
+  | {status:'linked'|'unlinked'; devices:SouzIDDevice[]; licenses:ProductLicense[]; receiptsEnabled:boolean};
+export type LicenseAction = 'licenses'|'activateLicense'|'deactivateLicense'|'issueReceipt';
 export interface SouzHubAPI{
+  licenses(action:LicenseAction,payload?:{productId:string;deviceId?:string}):Promise<LicenseState>;
+  souzID(command:SouzIDCommand,payload?:SouzIDPayload):Promise<SouzIDState>;
   updateState():Promise<UpdateState>;
   environment():Promise<PlatformInfo>;
   products():Promise<LocalProduct[]>;
   selectEffectsFolder():Promise<string|null>;
   showFolder():Promise<string>;
+  installApp(productId:string):Promise<{version:string}|null>;
   installLocal(productId:string):Promise<{destination:string;sha256:string}|null>;
 }
 declare global {interface Window{souzHub?:SouzHubAPI}}
